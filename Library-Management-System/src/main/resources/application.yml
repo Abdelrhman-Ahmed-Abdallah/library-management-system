@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: Library-Management
+
+server:
+  port: 8080
+
+  library:
+    name: My Library
+    max-books: 100
