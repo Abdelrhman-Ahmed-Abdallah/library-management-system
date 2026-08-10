@@ -1,0 +1,73 @@
+Feature: Book Borrowing
+
+  Scenario: Borrow an available book
+    Given a book with id 1 is available
+    And borrower "Abdelrhman" has fewer than 5 active borrowed books
+    And borrower "Abdelrhman" has fewer than 3 overdue books
+    When borrower "Abdelrhman" borrows book 1
+    Then the book should become unavailable
+    And a borrow record should be created
+    And the borrow status should be "Borrowed"
+
+  Scenario: Borrow an unavailable book
+    Given a book with id 1 is currently borrowed
+    When borrower "Abdelrhman" tries to borrow book 1
+    Then the borrowing operation should be rejected
+    And the error should indicate that the book is not available
+
+  Scenario: Borrow the fifth book successfully
+    Given borrower "Abdelrhman" already has 4 active borrowed books
+    And borrower "Abdelrhman" has fewer than 3 overdue books
+    And book 5 is available
+    When borrower "Abdelrhman" borrows book 5
+    Then the borrowing operation should be successful
+    And borrower "Abdelrhman" should have 5 active borrowed books
+
+  Scenario: Prevent borrowing more than five books
+    Given borrower "Abdelrhman" already has 5 active borrowed books
+    And book 6 is available
+    When borrower "Abdelrhman" tries to borrow book 6
+    Then the borrowing operation should be rejected
+    And the error should indicate that the borrow limit was exceeded
+
+  Scenario: Borrow when borrower has no overdue books
+    Given borrower "Abdelrhman" has 0 overdue books
+    And borrower "Abdelrhman" has fewer than 5 active borrowed books
+    And book 1 is available
+    When borrower "Abdelrhman" borrows book 1
+    Then the borrowing operation should be successful
+
+  Scenario: Borrow when borrower has two overdue books
+    Given borrower "Abdelrhman" has 2 overdue books
+    And borrower "Abdelrhman" has fewer than 5 active borrowed books
+    And book 1 is available
+    When borrower "Abdelrhman" borrows book 1
+    Then the borrowing operation should be successful
+
+  Scenario: Block borrowing when borrower has three overdue books
+    Given borrower "Abdelrhman" has 3 overdue books
+    And borrower "Abdelrhman" has fewer than 5 active borrowed books
+    And book 1 is available
+    When borrower "Abdelrhman" tries to borrow book 1
+    Then the borrowing operation should be rejected
+    And the error should indicate that borrowing is blocked because of overdue books
+
+      Scenario: Return a borrowed book
+        Given borrower "Abdelrhman" has borrowed book 1
+        And book 1 is currently unavailable
+        When borrower "Abdelrhman" returns book 1
+        Then the book should become available
+        And the borrow record status should be "Returned"
+        And the return date should be set
+
+      Scenario: Prevent returning a book that is not borrowed
+        Given book 1 is available
+        And there is no active borrow record for book 1
+        When borrower "Abdelrhman" tries to return book 1
+        Then the return operation should be rejected
+
+      Scenario: Detect an overdue borrowed book
+        Given borrower "Abdelrhman" borrowed book 1
+        And the due date of book 1 has passed
+        When the system checks overdue records
+        Then the borrow status should become "Overdue"
